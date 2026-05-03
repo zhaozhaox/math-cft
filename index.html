@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>长方体展开图验证 | 定制布局版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #F0F4F8;
+            color: #1E293B;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .main-layout {
+            display: flex;
+            flex-direction: row;
+            height: 100%;
+            width: 100%;
+            padding: 20px;
+            gap: 24px;
+            box-sizing: border-box;
+        }
+
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+            height: 100%;
+        }
+
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            min-width: 0;
+            height: 100%;
+            gap: 12px;
+        }
+
+        .card {
+            background: #FFFFFF;
+            border-radius: 24px;
+            border: 1px solid #CBD5E1;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            padding: 16px 20px;
+        }
+
+        .param-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 20px;
+            border-bottom: 1px solid #E2E8F0;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+        }
+
+        .param-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .param-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .stepper {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #F8FAFC;
+            border-radius: 8px;
+            padding: 2px;
+        }
+        .stepper-btn {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border: 1px solid #CBD5E1;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #1E293B;
+            transition: all 0.2s;
+        }
+        .stepper-btn:hover { background: #E2E8F0; border-color: #94A3B8; }
+        .stepper-btn:active { transform: scale(0.92); }
+        .stepper input {
+            width: 48px;
+            text-align: center;
+            border: 1px solid #CBD5E1;
+            border-radius: 6px;
+            padding: 6px 0;
+            font-weight: 600;
+            color: #3B82F6;
+            background: white;
+            outline: none;
+            font-size: 14px;
+        }
+        input[type=number]::-webkit-outer-spin-button,
+        input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        select {
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: 500;
+            background: white;
+            cursor: pointer;
+        }
+
+        .custom-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .template-buttons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .template-bubble {
+            width: 36px;
+            height: 36px;
+            background: white;
+            border: 2px solid #3B82F6;
+            color: #3B82F6;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .template-bubble:hover { background: #3B82F6; color: white; transform: scale(0.95); }
+        
+        .quick-type-btn {
+            background: white;
+            border: 1px solid #CBD5E1;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #6B7280;
+        }
+        .quick-type-btn:hover { border-color: #3B82F6; color: #3B82F6; background: #F0F9FF; }
+
+        .canvas-area {
+            flex: 1;
+            background: rgba(255,255,255,0.4);
+            border: 2px dashed #CBD5E1;
+            border-radius: 28px;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(2px);
+        }
+        #faces-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: rgba(248,250,252,0.6);
+        }
+
+        .face-rect {
+            position: absolute;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid rgba(0,0,0,0.3);
+            border-radius: 0px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            transition: box-shadow 0.1s;
+            box-sizing: border-box;
+        }
+        .face-rect:hover { box-shadow: 0 8px 18px rgba(0,0,0,0.15); }
+        .face-rect:active { cursor: grabbing; transform: scale(1.01); }
+        .delete-btn {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            width: 22px;
+            height: 22px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid white;
+            z-index: 20;
+        }
+        .face-rect:hover .delete-btn { display: flex; }
+        
+        .rotate-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 32px;
+            height: 32px;
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(2px);
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 1px solid #CBD5E1;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            transition: 0.2s;
+            z-index: 15;
+            font-size: 18px;
+            font-weight: bold;
+            color: #334155;
+        }
+        .rotate-btn:hover { background: #3B82F6; color: white; border-color: #3B82F6; transform: translate(-50%, -50%) rotate(90deg); }
+        
+        .face-number {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            font-weight: bold;
+            font-size: 20px;
+            color: white;
+            text-shadow: 0 0 4px black;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .right-toolbar {
+            background: white;
+            border-radius: 20px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .tool-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .tool-group span {
+            font-weight: 600;
+            font-size: 13px;
+            color: #1E293B;
+        }
+
+        #three-container {
+            flex: 1;
+            width: 100%;
+            background: #F8FAFC;
+            border-radius: 28px;
+            overflow: hidden;
+            border: 1px solid #E2E8F0;
+            position: relative;
+        }
+        .fold-slider-area {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 35%;
+            min-width: 180px;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(8px);
+            border-radius: 48px;
+            padding: 12px 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            z-index: 20;
+        }
+        .fold-slider-area input {
+            width: 100%;
+            margin-top: 5px;
+        }
+        .placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #94A3B8;
+            background: rgba(255,255,255,0.6);
+            border-radius: 28px;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .bottom-bar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(8px);
+            padding: 8px 20px;
+            border-radius: 60px;
+            z-index: 25;
+            pointer-events: auto;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #1E293B;
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover { background: #0F172A; transform: scale(0.96); }
+        .btn-orange {
+            background: #F97316;
+        }
+        .btn-orange:hover { background: #EA580C; }
+
+        @media (max-width: 768px) {
+            .main-layout { flex-direction: column; padding: 12px; gap: 12px; }
+            .param-row { gap: 12px; }
+            .custom-row { flex-direction: column; align-items: flex-start; }
+            .right-toolbar { flex-wrap: wrap; gap: 12px; }
+            .fold-slider-area { width: 60%; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+</head>
+<body>
+<div class="main-layout">
+    <div class="left-panel">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h2 style="color:#3B82F6;">📦 长方体展开图验证</h2>
+                <button id="btn-reset">重置画布</button>
+            </div>
+            <div class="param-row">
+                <div class="param-group">
+                    <span class="param-label">长(a):</span>
+                    <div class="stepper">
+                        <div class="stepper-btn" data-target="input-a" data-delta="-1">-</div>
+                        <input type="number" id="input-a" value="3" min="1" max="10">
+                        <div class="stepper-btn" data-target="input-a" data-delta="1">+</div>
+                    </div>
+                </div>
+                <div class="param-group">
+                    <span class="param-label">宽(b):</span>
+                    <div class="stepper">
+                        <div class="stepper-btn" data-target="input-b" data-delta="-1">-</div>
+                        <input type="number" id="input-b" value="2" min="1" max="10">
+                        <div class="stepper-btn" data-target="input-b" data-delta="1">+</div>
+                    </div>
+                </div>
+                <div class="param-group">
+                    <span class="param-label">高(c):</span>
+                    <div class="stepper">
+                        <div class="stepper-btn" data-target="input-c" data-delta="-1">-</div>
+                        <input type="number" id="input-c" value="4" min="1" max="10">
+                        <div class="stepper-btn" data-target="input-c" data-delta="1">+</div>
+                    </div>
+                </div>
+            </div>
+            <div class="custom-row">
+                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                    <span style="color:#EA580C; font-weight: bold;">➕ 自定义面:</span>
+                    <div class="stepper">
+                        <div class="stepper-btn" data-target="custom-w" data-delta="-1">-</div>
+                        <input type="number" id="custom-w" value="3" min="1" max="10" style="width:48px;">
+                        <div class="stepper-btn" data-target="custom-w" data-delta="1">+</div>
+                    </div>
+                    <span>✖️</span>
+                    <div class="stepper">
+                        <div class="stepper-btn" data-target="custom-h" data-delta="-1">-</div>
+                        <input type="number" id="custom-h" value="2" min="1" max="10" style="width:48px;">
+                        <div class="stepper-btn" data-target="custom-h" data-delta="1">+</div>
+                    </div>
+                    <input type="color" id="custom-color" value="#9333ea" style="width:36px; height:32px; border:none;">
+                    <button id="btn-add-custom" class="btn-orange" style="background:#F97316;">添加面</button>
+                </div>
+                <div class="template-buttons">
+                    <div class="template-bubble" data-tpl="1">1</div>
+                    <div class="template-bubble" data-tpl="2">2</div>
+                    <div class="template-bubble" data-tpl="3">3</div>
+                    <div class="template-bubble" data-tpl="4">4</div>
+                </div>
+            </div>
+        </div>
+        <div class="canvas-area">
+            <div id="faces-container"></div>
+            <div class="bottom-bar">
+                <button class="quick-type-btn" data-layout="141">1-4-1型</button>
+                <button class="quick-type-btn" data-layout="231">2-3-1型</button>
+                <button class="quick-type-btn" data-layout="222">2-2-2型</button>
+                <button class="quick-type-btn" data-layout="33">3-3型</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="right-toolbar">
+            <div class="tool-group">
+                <span>📍 底面</span>
+                <select id="select-base"></select>
+            </div>
+            <div class="tool-group">
+                <span>🔄 折叠方向</span>
+                <select id="select-direction">
+                    <option value="-1">向上</option>
+                    <option value="1">向下</option>
+                </select>
+            </div>
+        </div>
+        <div id="three-container"></div>
+        <div id="fold-controls" class="fold-slider-area" style="display: none;">
+            <div style="display: flex; justify-content: space-between; font-size:13px; font-weight:500; color:#1e293b;">
+                <span>展开</span>
+                <span>折叠</span>
+            </div>
+            <input type="range" id="fold-slider" min="0" max="1" step="0.01" value="0">
+        </div>
+        <div id="placeholder" class="placeholder">
+            <div>✨ 请在左侧拼接6个面，或点击下方快捷模板生成展开图<br>连接完成即可在3D空间中折叠验证 ✨</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        const SCALE = 30;
+        const SNAP_DIST = 15;
+        let a = 3, b = 2, c = 4;
+        let faces = [];
+        let activeFace = null;
+        let offset = { x: 0, y: 0 };
+        const dropZone = document.getElementById('faces-container');
+        const selectBase = document.getElementById('select-base');
+        const selectDirection = document.getElementById('select-direction');
+        const foldControls = document.getElementById('fold-controls');
+        const placeholderDiv = document.getElementById('placeholder');
+        const foldSlider = document.getElementById('fold-slider');
+        
+        let scene, camera, renderer, controls, raycaster, mouse;
+        let currentRootGroup = null;
+        let hingeList = [];
+        let totalHingesCount = 0;
+        
+        function updateSliderByFoldedCount() {
+            if (!hingeList.length || totalHingesCount === 0) return;
+            let foldedNum = hingeList.filter(h => h.isFolded === true).length;
+            let progress = foldedNum / totalHingesCount;
+            progress = Math.min(1, Math.max(0, progress));
+            foldSlider.value = progress;
+        }
+        
+        function toggleHinge(hinge) {
+            const targetAngle = hinge.userData.isFolded ? 0 : hinge.userData.angle;
+            anime({
+                targets: hinge.rotation,
+                [hinge.userData.axis]: targetAngle,
+                duration: 500,
+                easing: 'easeInOutQuad',
+                complete: () => {
+                    hinge.userData.isFolded = !hinge.userData.isFolded;
+                    let found = hingeList.find(h => h.hinge === hinge);
+                    if (found) found.isFolded = hinge.userData.isFolded;
+                    let foldedCount = hingeList.filter(h => h.isFolded).length;
+                    let progress = foldedCount / totalHingesCount;
+                    progress = Math.min(1, Math.max(0, progress));
+                    foldSlider.value = progress;
+                }
+            });
+        }
+        
+        function stepInput(id, delta) {
+            const inp = document.getElementById(id);
+            let val = parseInt(inp.value) || 0;
+            val += delta;
+            const min = parseInt(inp.getAttribute('min')) || 1;
+            const max = parseInt(inp.getAttribute('max')) || 10;
+            if(val >= min && val <= max) {
+                inp.value = val;
+                inp.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        }
+        document.querySelectorAll('.stepper-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const targetId = btn.getAttribute('data-target');
+                const delta = parseInt(btn.getAttribute('data-delta'));
+                if(targetId) stepInput(targetId, delta);
+            });
+        });
+        
+        function updateBaseSelect() {
+            const current = selectBase.value;
+            selectBase.innerHTML = '';
+            faces.forEach((f, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.innerText = `面 ${idx+1}`;
+                selectBase.appendChild(opt);
+            });
+            if(faces.length >= 3 && (!selectBase.value || current === "")) selectBase.value = "2";
+            else if(current < faces.length && current) selectBase.value = current;
+            else if(faces.length && !selectBase.value) selectBase.value = "0";
+            if(faces.length === 6 && selectBase.value !== "2") selectBase.value = "2";
+        }
+        
+        function addFace(cfg, isInitial = false, initX = null, initY = null) {
+            const el = document.createElement('div');
+            el.className = 'face-rect';
+            const wPx = cfg.w * SCALE, hPx = cfg.h * SCALE;
+            el.style.width = wPx + 'px';
+            el.style.height = hPx + 'px';
+            el.style.backgroundColor = cfg.color;
+            let posX, posY;
+            if(initX !== null && initY !== null) { posX = initX; posY = initY; }
+            else if(isInitial) {
+                const containerRect = dropZone.getBoundingClientRect();
+                const totalWidth = 6 * 100;
+                const startX = (containerRect.width - totalWidth) / 2;
+                const idx = faces.length;
+                posX = startX + idx * 100;
+                posY = (containerRect.height - hPx) / 2;
+                if(posY < 20) posY = 20;
+            } else {
+                const rect = dropZone.getBoundingClientRect();
+                posX = rect.width/2 - wPx/2 + (Math.random() - 0.5)*50;
+                posY = rect.height/2 - hPx/2 + (Math.random() - 0.5)*50;
+            }
+            el.style.left = posX + 'px';
+            el.style.top = posY + 'px';
+            
+            const delBtn = document.createElement('div');
+            delBtn.className = 'delete-btn';
+            delBtn.innerHTML = '✕';
+            delBtn.onclick = (e) => { e.stopPropagation(); removeFace(faceObj); };
+            el.appendChild(delBtn);
+            
+            const numSpan = document.createElement('div');
+            numSpan.className = 'face-number';
+            numSpan.innerText = (faces.length + 1).toString();
+            el.appendChild(numSpan);
+            
+            const rotBtn = document.createElement('div');
+            rotBtn.className = 'rotate-btn';
+            rotBtn.innerHTML = '↻';
+            rotBtn.onclick = (e) => { e.stopPropagation(); rotateFace(faceObj); };
+            el.appendChild(rotBtn);
+            
+            const faceObj = { el, id: faces.length, w: cfg.w, h: cfg.h, x: posX, y: posY, color: cfg.color };
+            el.onmousedown = (e) => startDrag(e, faceObj);
+            dropZone.appendChild(el);
+            faces.push(faceObj);
+            updateBaseSelect();
+            checkConnections();
+        }
+        
+        function removeFace(face) {
+            const idx = faces.indexOf(face);
+            if(idx !== -1) {
+                dropZone.removeChild(face.el);
+                faces.splice(idx,1);
+                faces.forEach((f,i) => { f.id = i; const lbl = f.el.querySelector('.face-number'); if(lbl) lbl.innerText = (i+1).toString(); });
+                updateBaseSelect();
+                checkConnections();
+            }
+        }
+        
+        function rotateFace(face) {
+            let temp = face.w;
+            face.w = face.h;
+            face.h = temp;
+            face.el.style.width = (face.w * SCALE) + 'px';
+            face.el.style.height = (face.h * SCALE) + 'px';
+            checkConnections();
+        }
+        
+        function initFaces() {
+            while(faces.length) { removeFace(faces[0]); }
+            const configs = [
+                { w: a, h: b, color: '#ffd700' }, { w: a, h: b, color: '#ffd700' },
+                { w: a, h: c, color: '#3b82f6' }, { w: a, h: c, color: '#3b82f6' },
+                { w: b, h: c, color: '#ff4d4d' }, { w: b, h: c, color: '#ff4d4d' }
+            ];
+            configs.forEach((cfg,idx) => { addFace(cfg, true, null, null); });
+            setTimeout(() => { if(selectBase && faces.length === 6) selectBase.value = "2"; }, 10);
+        }
+        
+        function startDrag(e, face) {
+            activeFace = face;
+            const rect = face.el.getBoundingClientRect();
+            offset.x = e.clientX - rect.left;
+            offset.y = e.clientY - rect.top;
+            face.el.style.zIndex = 1000;
+            document.onmousemove = onDrag;
+            document.onmouseup = stopDrag;
+        }
+        function onDrag(e) {
+            if(!activeFace) return;
+            const zoneRect = dropZone.getBoundingClientRect();
+            let nx = e.clientX - zoneRect.left - offset.x;
+            let ny = e.clientY - zoneRect.top - offset.y;
+            for(let other of faces) {
+                if(other === activeFace) continue;
+                const snap = getSnapPos(activeFace, other, nx, ny);
+                if(snap) { nx = snap.x; ny = snap.y; break; }
+            }
+            activeFace.x = nx; activeFace.y = ny;
+            activeFace.el.style.left = nx + 'px';
+            activeFace.el.style.top = ny + 'px';
+        }
+        function getSnapPos(f1, f2, x1, y1) {
+            const w1 = f1.w*SCALE, h1 = f1.h*SCALE;
+            const x2 = f2.x, y2 = f2.y, w2 = f2.w*SCALE, h2 = f2.h*SCALE;
+            const edges = [
+                { d: Math.abs((x1 + w1) - x2), x: x2 - w1, y: y2, align: Math.abs(y1 - y2) },
+                { d: Math.abs(x1 - (x2 + w2)), x: x2 + w2, y: y2, align: Math.abs(y1 - y2) },
+                { d: Math.abs((y1 + h1) - y2), x: x2, y: y2 - h1, align: Math.abs(x1 - x2) },
+                { d: Math.abs(y1 - (y2 + h2)), x: x2, y: y2 + h2, align: Math.abs(x1 - x2) }
+            ];
+            const valid = edges.filter(e => e.d < SNAP_DIST && e.align < SNAP_DIST);
+            return valid.length ? valid.sort((a,b)=>a.d-b.d)[0] : null;
+        }
+        function stopDrag() {
+            if(activeFace) activeFace.el.style.zIndex = 10;
+            activeFace = null;
+            document.onmousemove = null;
+            document.onmouseup = null;
+            checkConnections();
+        }
+        
+        function checkConnections() {
+            if(faces.length !== 6) {
+                foldControls.style.display = 'none';
+                placeholderDiv.style.opacity = '1';
+                if(scene) clear3DScene();
+                return;
+            }
+            const visited = new Set();
+            function getNeighbors(idx) {
+                const f1=faces[idx];
+                const neigh=[];
+                faces.forEach((f2,i)=>{
+                    if(i===idx) return;
+                    const x1=f1.x,y1=f1.y,w1=f1.w*SCALE,h1=f1.h*SCALE;
+                    const x2=f2.x,y2=f2.y,w2=f2.w*SCALE,h2=f2.h*SCALE;
+                    const touch = (Math.abs(x1+w1-x2)<3 && Math.abs(y1-y2)<3 && Math.abs(h1-h2)<3) ||
+                                 (Math.abs(x1-(x2+w2))<3 && Math.abs(y1-y2)<3 && Math.abs(h1-h2)<3) ||
+                                 (Math.abs(y1+h1-y2)<3 && Math.abs(x1-x2)<3 && Math.abs(w1-w2)<3) ||
+                                 (Math.abs(y1-(y2+h2))<3 && Math.abs(x1-x2)<3 && Math.abs(w1-w2)<3);
+                    if(touch) neigh.push(i);
+                });
+                return neigh;
+            }
+            function dfs(idx){ visited.add(idx); getNeighbors(idx).forEach(n=>{if(!visited.has(n)) dfs(n);}); }
+            dfs(0);
+            if(visited.size === 6) {
+                foldControls.style.display = 'block';
+                placeholderDiv.style.opacity = '0';
+                start3DValidation();
+            } else {
+                foldControls.style.display = 'none';
+                placeholderDiv.style.opacity = '1';
+                clear3DScene();
+            }
+        }
+        
+        function init3D() {
+            const container = document.getElementById('three-container');
+            const rect = container.getBoundingClientRect();
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xF8FAFC);
+            camera = new THREE.PerspectiveCamera(45, rect.width/rect.height, 0.1, 1000);
+            camera.position.set(10, 10, 12);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(rect.width, rect.height);
+            container.appendChild(renderer.domElement);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            dirLight.position.set(5,10,7);
+            scene.add(dirLight);
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+            renderer.domElement.addEventListener('click', onCanvasClick);
+            animate();
+        }
+        
+        function animate() {
+            if(renderer) { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
+        }
+        
+        function clear3DScene() {
+            if(scene) {
+                while(scene.children.length > 2) scene.remove(scene.children[2]);
+                currentRootGroup = null;
+                hingeList = [];
+                totalHingesCount = 0;
+            }
+        }
+        
+        function onCanvasClick(event) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left)/rect.width)*2 -1;
+            mouse.y = -((event.clientY - rect.top)/rect.height)*2 +1;
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scene.children, true);
+            if(intersects.length) {
+                let obj = intersects[0].object;
+                while(obj && (!obj.userData || !obj.userData.hinge)) obj = obj.parent;
+                if(obj && obj.userData.hinge) toggleHinge(obj);
+            }
+        }
+        
+        function buildTopologyTree(idx, parentIdx=-1, visited=new Set()) {
+            visited.add(idx);
+            const face = faces[idx];
+            const node = { idx, face, children: [] };
+            faces.forEach((f2,i) => {
+                if(visited.has(i)) return;
+                const f1=face;
+                const x1=f1.x,y1=f1.y,w1=f1.w*SCALE,h1=f1.h*SCALE;
+                const x2=f2.x,y2=f2.y,w2=f2.w*SCALE,h2=f2.h*SCALE;
+                let edge=null;
+                if(Math.abs(x1+w1 - x2)<3 && Math.abs(y1-y2)<3 && Math.abs(h1-h2)<3) edge='right';
+                else if(Math.abs(x1 - (x2+w2))<3 && Math.abs(y1-y2)<3 && Math.abs(h1-h2)<3) edge='left';
+                else if(Math.abs(y1+h1 - y2)<3 && Math.abs(x1-x2)<3 && Math.abs(w1-w2)<3) edge='bottom';
+                else if(Math.abs(y1 - (y2+h2))<3 && Math.abs(x1-x2)<3 && Math.abs(w1-w2)<3) edge='top';
+                if(edge) {
+                    const child = buildTopologyTree(i, idx, visited);
+                    child.parentEdge = edge;
+                    node.children.push(child);
+                }
+            });
+            return node;
+        }
+        
+        function createFoldableGroup(node, parentIsRoot = true) {
+            const group = new THREE.Group();
+            const dir = parseInt(selectDirection.value);
+            const geom = new THREE.BoxGeometry(node.face.w, 0.025, node.face.h);
+            const mat = new THREE.MeshPhongMaterial({ color: node.face.el.style.backgroundColor, transparent: true, opacity: 0.75, side: THREE.DoubleSide });
+            const mesh = new THREE.Mesh(geom, mat);
+            group.add(mesh);
+            node.children.forEach(child => {
+                const childGroup = createFoldableGroup(child, false);
+                const hinge = new THREE.Group();
+                hinge.userData.hinge = true;
+                hinge.userData.isFolded = false;
+                if(child.parentEdge === 'right') { hinge.position.set(node.face.w/2,0,0); childGroup.position.set(child.face.w/2,0,0); hinge.userData.axis='z'; hinge.userData.angle = -Math.PI/2 * dir; }
+                else if(child.parentEdge === 'left') { hinge.position.set(-node.face.w/2,0,0); childGroup.position.set(-child.face.w/2,0,0); hinge.userData.axis='z'; hinge.userData.angle = Math.PI/2 * dir; }
+                else if(child.parentEdge === 'bottom') { hinge.position.set(0,0,node.face.h/2); childGroup.position.set(0,0,child.face.h/2); hinge.userData.axis='x'; hinge.userData.angle = Math.PI/2 * dir; }
+                else if(child.parentEdge === 'top') { hinge.position.set(0,0,-node.face.h/2); childGroup.position.set(0,0,-child.face.h/2); hinge.userData.axis='x'; hinge.userData.angle = -Math.PI/2 * dir; }
+                hinge.add(childGroup);
+                group.add(hinge);
+            });
+            return group;
+        }
+        
+        function start3DValidation() {
+            if(!scene) init3D();
+            clear3DScene();
+            const baseIdx = parseInt(selectBase.value);
+            if(isNaN(baseIdx)) return;
+            const tree = buildTopologyTree(baseIdx);
+            const rootGrp = createFoldableGroup(tree);
+            scene.add(rootGrp);
+            const box = new THREE.Box3().setFromObject(rootGrp);
+            const center = box.getCenter(new THREE.Vector3());
+            rootGrp.position.sub(center);
+            currentRootGroup = rootGrp;
+            hingeList = [];
+            rootGrp.traverse(obj => { if(obj.userData && obj.userData.hinge) hingeList.push({ hinge: obj, isFolded: false }); });
+            totalHingesCount = hingeList.length;
+            foldSlider.value = 0;
+            foldSlider.oninput = () => {
+                const t = parseFloat(foldSlider.value);
+                hingeList.forEach(item => {
+                    const hinge = item.hinge;
+                    if (hinge.userData.axis === 'x') hinge.rotation.x = hinge.userData.angle * t;
+                    else hinge.rotation.z = hinge.userData.angle * t;
+                    hinge.userData.isFolded = (t > 0.5);
+                    item.isFolded = (t > 0.5);
+                });
+            };
+        }
+        
+        // ========= 按钮2 新布局：2行4列，不旋转 =========
+        function applyButton2Layout() {
+            if(faces.length !== 6) initFaces();
+            // 确保所有面不旋转，使用原始尺寸
+            const originalSizes = [
+                { idx:0, w: a, h: b },  // 面1
+                { idx:1, w: a, h: b },  // 面2
+                { idx:2, w: a, h: c },  // 面3
+                { idx:3, w: a, h: c },  // 面4
+                { idx:4, w: b, h: c },  // 面5
+                { idx:5, w: b, h: c }   // 面6
+            ];
+            originalSizes.forEach(s => { let f = faces[s.idx]; f.w = s.w; f.h = s.h; });
+            // 计算各列宽度：列1宽 a*SCALE (面1/3)，列2宽 b*SCALE (面5)，列3宽 a*SCALE (面2/4)，列4宽 b*SCALE (面6)
+            const colW = [a*SCALE, b*SCALE, a*SCALE, b*SCALE];
+            const rowH = [b*SCALE, c*SCALE];  // 第1行高 b, 第2行高 c
+            const totalW = colW[0] + colW[1] + colW[2] + colW[3];
+            const totalH = rowH[0] + rowH[1];
+            const containerRect = dropZone.getBoundingClientRect();
+            const startX = (containerRect.width - totalW) / 2;
+            const startY = (containerRect.height - totalH) / 2;
+            if(startY < 20) startY = 20;
+            // 第1行: 面1(col0), 面2(col2)  列1和列3
+            const face1 = faces[0];
+            face1.x = startX;
+            face1.y = startY;
+            const face2 = faces[1];
+            face2.x = startX + colW[0] + colW[1];  // 跳过列1和列2
+            face2.y = startY;
+            // 第2行: 面3(col0), 面5(col1), 面4(col2), 面6(col3)
+            const face3 = faces[2];
+            face3.x = startX;
+            face3.y = startY + rowH[0];
+            const face5 = faces[4];
+            face5.x = startX + colW[0];
+            face5.y = startY + rowH[0];
+            const face4 = faces[3];
+            face4.x = startX + colW[0] + colW[1];
+            face4.y = startY + rowH[0];
+            const face6 = faces[5];
+            face6.x = startX + colW[0] + colW[1] + colW[2];
+            face6.y = startY + rowH[0];
+            // 更新DOM
+            faces.forEach(f => {
+                f.el.style.width = (f.w * SCALE) + 'px';
+                f.el.style.height = (f.h * SCALE) + 'px';
+                f.el.style.left = f.x + 'px';
+                f.el.style.top = f.y + 'px';
+            });
+            checkConnections();
+        }
+        
+        // ========= 按钮1 保留之前的旋转布局 =========
+        function applyRotatedLayout() {
+            if(faces.length !== 6) initFaces();
+            const rot = [
+                { idx:0, newW: b, newH: a }, { idx:1, newW: b, newH: a },
+                { idx:2, newW: c, newH: a }, { idx:3, newW: c, newH: a },
+                { idx:4, newW: c, newH: b }, { idx:5, newW: c, newH: b }
+            ];
+            rot.forEach(r => { let f = faces[r.idx]; f.w = r.newW; f.h = r.newH; });
+            let w1 = b*SCALE, h1 = a*SCALE;
+            let w2 = b*SCALE, h2 = a*SCALE;
+            let w3 = c*SCALE, h3 = a*SCALE;
+            let w4 = c*SCALE, h4 = a*SCALE;
+            let w5 = c*SCALE, h5 = b*SCALE;
+            let w6 = c*SCALE, h6 = b*SCALE;
+            const containerRect = dropZone.getBoundingClientRect();
+            const centerX = containerRect.width / 2;
+            const startY = 50;
+            const row1_total_w = w1 + w3 + w2;
+            const row1_startX = centerX - row1_total_w/2;
+            faces[0].x = row1_startX; faces[0].y = startY;
+            faces[2].x = row1_startX + w1; faces[2].y = startY;
+            faces[1].x = row1_startX + w1 + w3; faces[1].y = startY;
+            const row2_y = startY + h1;
+            faces[4].x = faces[2].x + (w3 - w5)/2; faces[4].y = row2_y;
+            const row3_y = row2_y + h5;
+            faces[3].x = faces[4].x + (w5 - w4)/2; faces[3].y = row3_y;
+            const row4_y = row3_y + h4;
+            faces[5].x = faces[3].x + (w4 - w6)/2; faces[5].y = row4_y;
+            faces.forEach(f => {
+                f.el.style.width = (f.w * SCALE) + 'px';
+                f.el.style.height = (f.h * SCALE) + 'px';
+                f.el.style.left = f.x + 'px';
+                f.el.style.top = f.y + 'px';
+            });
+            checkConnections();
+        }
+        
+        // ========= 按钮4 原始功能：基于1-4-1布局，移除面2，添加2x2黄色块 =========
+        function applyButton4Original() {
+            if(faces.length !== 6) initFaces();
+            // 先应用1-4-1布局 (标准)
+            const startX = 60, startY = 60;
+            const positions = [
+                { idx:4, x:startX, y:startY+b*SCALE, w:b, h:c }, { idx:2, x:startX+b*SCALE, y:startY+b*SCALE, w:a, h:c },
+                { idx:5, x:startX+(b+a)*SCALE, y:startY+b*SCALE, w:b, h:c }, { idx:3, x:startX+(2*b+a)*SCALE, y:startY+b*SCALE, w:a, h:c },
+                { idx:0, x:startX+b*SCALE, y:startY, w:a, h:b }, { idx:1, x:startX+b*SCALE, y:startY+b*SCALE+c*SCALE, w:a, h:b }
+            ];
+            positions.forEach(p => {
+                const face = faces[p.idx];
+                face.w = p.w; face.h = p.h;
+                face.x = p.x; face.y = p.y;
+                face.el.style.width = (p.w*SCALE)+'px';
+                face.el.style.height = (p.h*SCALE)+'px';
+                face.el.style.left = p.x+'px';
+                face.el.style.top = p.y+'px';
+            });
+            // 移除面2（原始索引1）
+            const face2 = faces[1];
+            removeFace(face2);
+            // 添加2x2黄色面，放到6号面（现在索引5）下方
+            const targetX = positions.find(p => p.idx === 5).x;
+            const targetY = positions.find(p => p.idx === 5).y + c*SCALE;
+            addFace({ w: 2, h: 2, color: '#ffd700' }, false, targetX, targetY);
+            checkConnections();
+        }
+        
+        // 标准模板 (1-4-1,2-3-1,2-2-2,3-3)
+        function applyLayout(type) {
+            if(faces.length !== 6) initFaces();
+            const startX = 40, startY = 60;
+            let positions = [];
+            if(type === '141') {
+                positions = [
+                    { idx:4, x:startX, y:startY+b*SCALE, w:b, h:c }, { idx:2, x:startX+b*SCALE, y:startY+b*SCALE, w:a, h:c },
+                    { idx:5, x:startX+(b+a)*SCALE, y:startY+b*SCALE, w:b, h:c }, { idx:3, x:startX+(2*b+a)*SCALE, y:startY+b*SCALE, w:a, h:c },
+                    { idx:0, x:startX+b*SCALE, y:startY, w:a, h:b }, { idx:1, x:startX+b*SCALE, y:startY+b*SCALE+c*SCALE, w:a, h:b }
+                ];
+            } else if(type === '231') {
+                positions = [
+                    { idx:4, x:startX, y:startY, w:c, h:b }, { idx:0, x:startX+c*SCALE, y:startY, w:a, h:b },
+                    { idx:2, x:startX+c*SCALE, y:startY+b*SCALE, w:a, h:c }, { idx:5, x:startX+(c+a)*SCALE, y:startY+b*SCALE, w:b, h:c },
+                    { idx:3, x:startX+(c+a+b)*SCALE, y:startY+b*SCALE, w:a, h:c }, { idx:1, x:startX+(c+a+b)*SCALE, y:startY+b*SCALE+c*SCALE, w:a, h:b }
+                ];
+            } else if(type === '222') {
+                positions = [
+                    { idx:4, x:startX, y:startY, w:c, h:b }, { idx:0, x:startX+c*SCALE, y:startY, w:a, h:b },
+                    { idx:2, x:startX+c*SCALE, y:startY+b*SCALE, w:a, h:c }, { idx:5, x:startX+(c+a)*SCALE, y:startY+b*SCALE, w:b, h:c },
+                    { idx:1, x:startX+(c+a)*SCALE, y:startY+b*SCALE+c*SCALE, w:b, h:a }, { idx:3, x:startX+(c+a+b)*SCALE, y:startY+b*SCALE+c*SCALE, w:c, h:a }
+                ];
+            } else { // 33
+                positions = [
+                    { idx:0, x:startX, y:startY, w:a, h:b }, { idx:4, x:startX+a*SCALE, y:startY, w:c, h:b }, { idx:1, x:startX+(a+c)*SCALE, y:startY, w:a, h:b },
+                    { idx:2, x:startX+(a+c)*SCALE, y:startY+b*SCALE, w:a, h:c }, { idx:5, x:startX+(2*a+c)*SCALE, y:startY+b*SCALE, w:b, h:c }, { idx:3, x:startX+(2*a+c+b)*SCALE, y:startY+b*SCALE, w:a, h:c }
+                ];
+            }
+            positions.forEach(p => {
+                const face = faces[p.idx];
+                face.w = p.w; face.h = p.h;
+                face.x = p.x; face.y = p.y;
+                face.el.style.width = (p.w*SCALE)+'px';
+                face.el.style.height = (p.h*SCALE)+'px';
+                face.el.style.left = p.x+'px';
+                face.el.style.top = p.y+'px';
+            });
+            checkConnections();
+        }
+        
+        // 绑定按钮
+        document.querySelectorAll('.template-bubble').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const num = parseInt(btn.getAttribute('data-tpl'));
+                if(num === 1) applyRotatedLayout();
+                else if(num === 2) applyButton2Layout();
+                else if(num === 3) applyLayout('222');
+                else if(num === 4) applyButton4Original();
+            });
+        });
+        
+        document.getElementById('input-a').addEventListener('change', (e) => { a = parseInt(e.target.value); initFaces(); });
+        document.getElementById('input-b').addEventListener('change', (e) => { b = parseInt(e.target.value); initFaces(); });
+        document.getElementById('input-c').addEventListener('change', (e) => { c = parseInt(e.target.value); initFaces(); });
+        document.getElementById('btn-reset').addEventListener('click', () => { initFaces(); });
+        document.getElementById('btn-add-custom').addEventListener('click', () => {
+            let cw = parseInt(document.getElementById('custom-w').value);
+            let ch = parseInt(document.getElementById('custom-h').value);
+            let col = document.getElementById('custom-color').value;
+            addFace({ w:cw, h:ch, color:col }, false);
+        });
+        document.querySelectorAll('.quick-type-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const layout = btn.getAttribute('data-layout');
+                applyLayout(layout);
+            });
+        });
+        selectBase.addEventListener('change', () => { if(faces.length===6) checkConnections(); });
+        selectDirection.addEventListener('change', () => { if(faces.length===6) checkConnections(); });
+        
+        window.addEventListener('resize', () => {
+            if(renderer && camera) {
+                const container = document.getElementById('three-container');
+                const rect = container.getBoundingClientRect();
+                camera.aspect = rect.width / rect.height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(rect.width, rect.height);
+            }
+        });
+        
+        initFaces();
+        init3D();
+    })();
+</script>
+</body>
+</html>
